@@ -1,8 +1,10 @@
 from pathlib import Path
 import shutil
+
 from fastapi import UploadFile
 
 from app.config.settings import settings
+from app.services.validation_service import validate_excel_file
 
 
 ALLOWED_EXTENSIONS = {".xlsx", ".xls"}
@@ -10,7 +12,7 @@ ALLOWED_EXTENSIONS = {".xlsx", ".xls"}
 
 def save_uploaded_file(file: UploadFile) -> Path:
     """
-    Validate and save an uploaded Excel file.
+    Save and validate an uploaded Excel workbook.
     """
 
     extension = Path(file.filename).suffix.lower()
@@ -27,7 +29,23 @@ def save_uploaded_file(file: UploadFile) -> Path:
 
     destination = settings.RAW_DATA_DIR / file.filename
 
-    with destination.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    try:
+        with destination.open("wb") as buffer:
+            shutil.copyfileobj(
+                file.file,
+                buffer,
+            )
+
+        validate_excel_file(destination)
+
+    except ValueError:
+        if destination.exists():
+            destination.unlink()
+
+        raise
+
+    finally:
+        if not file.file.closed:
+            file.file.close()
 
     return destination
