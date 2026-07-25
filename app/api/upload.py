@@ -5,10 +5,10 @@ from app.services.upload_service import save_uploaded_file
 router = APIRouter(prefix="/upload", tags=["Upload"])
 
 
-@router.post("/")
-def upload_excel(file: UploadFile = File(...)):
+@router.post("/", response_model=dict[str, object])
+def upload_excel(file: UploadFile = File(...)) -> dict[str, object]:
     try:
-        saved_path = save_uploaded_file(file)
+        result = save_uploaded_file(file)
 
     except HTTPException:
         raise
@@ -22,5 +22,7 @@ def upload_excel(file: UploadFile = File(...)):
     return {
         "success": True,
         "filename": file.filename,
-        "saved_to": str(saved_path),
+        "worksheet": result["worksheet"],
+        "rows": result["rows"],
+        "columns": result["columns"],
     }

@@ -4,15 +4,16 @@ import shutil
 from fastapi import UploadFile
 
 from app.config.settings import settings
+from app.services.loader_service import load_excel_data
 from app.services.validation_service import validate_excel_file
 
 
 ALLOWED_EXTENSIONS = {".xlsx", ".xls"}
 
 
-def save_uploaded_file(file: UploadFile) -> Path:
+def save_uploaded_file(file: UploadFile) -> dict[str, object]:
     """
-    Save and validate an uploaded Excel workbook.
+    Save and validate an uploaded Excel workbook and return metadata.
     """
 
     extension = Path(file.filename).suffix.lower()
@@ -38,7 +39,9 @@ def save_uploaded_file(file: UploadFile) -> Path:
 
         validate_excel_file(destination)
 
-    except ValueError:
+        dataframe, worksheet = load_excel_data(destination)
+
+    except Exception:
         if destination.exists():
             destination.unlink()
 
@@ -48,4 +51,13 @@ def save_uploaded_file(file: UploadFile) -> Path:
         if not file.file.closed:
             file.file.close()
 
-    return destination
+    return {
+        "path": destination,
+        "worksheet": worksheet,
+        "rows": len(dataframe),
+        "columns": len(dataframe.columns),
+    }
+
+
+
+   
