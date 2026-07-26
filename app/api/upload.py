@@ -25,4 +25,5 @@ def upload_excel(file: UploadFile = File(...)) -> dict[str, object]:
         "worksheet": result["worksheet"],
         "rows": result["rows"],
         "columns": result["columns"],
+        "cleaning_report": result["cleaning_report"],
     }

@@ -4,6 +4,7 @@ import shutil
 from fastapi import UploadFile
 
 from app.config.settings import settings
+from app.services.cleaning_service import clean_dataframe
 from app.services.loader_service import load_excel_data
 from app.services.validation_service import validate_excel_file
 
@@ -16,7 +17,8 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
     Save and validate an uploaded Excel workbook and return metadata.
     """
 
-    extension = Path(file.filename).suffix.lower()
+    filename = file.filename or "upload.xlsx"
+    extension = Path(filename).suffix.lower()
 
     if extension not in ALLOWED_EXTENSIONS:
         raise ValueError(
@@ -27,8 +29,12 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
         parents=True,
         exist_ok=True,
     )
+    settings.CLEANED_DATA_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
-    destination = settings.RAW_DATA_DIR / file.filename
+    destination = settings.RAW_DATA_DIR / filename
 
     try:
         with destination.open("wb") as buffer:
@@ -40,6 +46,14 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
         validate_excel_file(destination)
 
         dataframe, worksheet = load_excel_data(destination)
+        cleaned_dataframe, cleaning_report = clean_dataframe(dataframe)
+
+        cleaned_destination = settings.CLEANED_DATA_DIR / destination.name
+        cleaned_dataframe.to_excel(
+            cleaned_destination,
+            index=False,
+            engine="openpyxl",
+        )
 
     except Exception:
         if destination.exists():
@@ -54,8 +68,9 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
     return {
         "path": destination,
         "worksheet": worksheet,
-        "rows": len(dataframe),
-        "columns": len(dataframe.columns),
+        "rows": len(cleaned_dataframe),
+        "columns": len(cleaned_dataframe.columns),
+        "cleaning_report": cleaning_report,
     }
 
 
