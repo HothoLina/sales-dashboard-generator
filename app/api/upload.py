@@ -20,10 +20,11 @@ def upload_excel(file: UploadFile = File(...)) -> dict[str, object]:
         ) from error
 
     return {
-        "success": True,
-        "filename": file.filename,
-        "worksheet": result["worksheet"],
-        "rows": result["rows"],
-        "columns": result["columns"],
-        "cleaning_report": result["cleaning_report"],
-    }
+    "success": True,
+    "filename": file.filename,
+    "worksheet": result["worksheet"],
+    "rows": result["rows"],
+    "columns": result["columns"],
+    "cleaning_report": result["cleaning_report"],
+    "kpi_report": result["kpi_report"],
+}

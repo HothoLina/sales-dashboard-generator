@@ -9,7 +9,9 @@ def remove_duplicates(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
         tuple:
             Cleaned DataFrame
             Number of duplicates removed
+        
     """
+    
     before = len(df)
 
     cleaned_df = df.drop_duplicates()
@@ -100,6 +102,7 @@ def trim_text_values(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
 
 def clean_dataframe(
     df: pd.DataFrame,
+    verbose: bool = False,
 ) -> tuple[pd.DataFrame, dict]:
     """
     Execute the complete cleaning pipeline.
@@ -110,38 +113,60 @@ def clean_dataframe(
         3. Trim column names
         4. Trim text values
 
+    Args:
+        verbose: if True, prints a short before/after summary to the console.
+
     Returns:
         tuple:
             Cleaned DataFrame
-            Cleaning report
+            Cleaning report, e.g.:
+                {
+                    "rows_before_cleaning": 583,
+                    "rows_after_cleaning": 117,
+                    "duplicates_removed": 466,
+                    "empty_rows_removed": 1,
+                    "columns_trimmed": 0,
+                    "text_values_trimmed": 21
+                }
     """
 
-    working_df = df.copy()
+    rows_before = len(df)
 
-    report = {}
+    working_df = df.copy()
 
     working_df, duplicates_removed = remove_duplicates(
         working_df
     )
 
-    report["duplicates_removed"] = duplicates_removed
-
     working_df, empty_rows_removed = remove_empty_rows(
         working_df
     )
-
-    report["empty_rows_removed"] = empty_rows_removed
 
     working_df, columns_trimmed = trim_column_names(
         working_df
     )
 
-    report["columns_trimmed"] = columns_trimmed
-
     working_df, text_values_trimmed = trim_text_values(
         working_df
     )
 
-    report["text_values_trimmed"] = text_values_trimmed
+    rows_after = len(working_df)
+
+    # Built in this exact order so rows_before/rows_after always appear
+    # first in the report, ahead of the step-by-step counts.
+    report = {
+        "rows_before_cleaning": rows_before,
+        "rows_after_cleaning": rows_after,
+        "duplicates_removed": duplicates_removed,
+        "empty_rows_removed": empty_rows_removed,
+        "columns_trimmed": columns_trimmed,
+        "text_values_trimmed": text_values_trimmed,
+    }
+
+    if verbose:
+        print(f"Rows before: {rows_before}")
+        print(f"Rows after: {rows_after}")
+        print(f"Duplicates removed: {duplicates_removed}")
+        
 
     return working_df, report
