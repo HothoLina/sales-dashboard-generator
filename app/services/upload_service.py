@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import uuid4
 import shutil
 
 from fastapi import UploadFile
@@ -9,7 +10,7 @@ from app.services.loader_service import load_excel_data
 from app.services.validation_service import validate_excel_file
 
 from app.services.analytics_service import generate_kpi_report
-
+from app.services.visualization_service import generate_visualization_report
 
 ALLOWED_EXTENSIONS = {".xlsx", ".xls"}
 
@@ -36,8 +37,6 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
         exist_ok=True,
     )
 
-    from uuid import uuid4
-
     unique_filename = f"{uuid4()}_{filename}"
 
     destination = settings.RAW_DATA_DIR / unique_filename
@@ -52,16 +51,21 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
         validate_excel_file(destination)
 
         dataframe, worksheet = load_excel_data(destination)
-        print("LOADED COLUMNS:", dataframe.columns.tolist())
-        cleaned_dataframe, cleaning_report = clean_dataframe(dataframe)
-        print("CLEANED COLUMNS:", cleaned_dataframe.columns.tolist())
-        print(cleaned_dataframe.columns.tolist())
-        print(cleaned_dataframe.head())
 
+        cleaned_dataframe, cleaning_report = clean_dataframe(dataframe)
 
         kpi_report = generate_kpi_report(cleaned_dataframe)
-        
-        cleaned_destination = settings.CLEANED_DATA_DIR / destination.name
+
+        # Single call generates every chart (product, customer, pie)
+        # and hands back their paths — see generate_visualization_report.
+        charts = generate_visualization_report(
+            cleaned_dataframe,
+            settings.CHARTS_DIR,
+        )
+
+        cleaned_destination = (
+            settings.CLEANED_DATA_DIR / unique_filename
+        )
         cleaned_dataframe.to_excel(
             cleaned_destination,
             index=False,
@@ -79,14 +83,13 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
             file.file.close()
 
     return {
-    "path": destination,
-    "worksheet": worksheet,
-    "current_rows": len(cleaned_dataframe),
-    "columns": len(cleaned_dataframe.columns),
-    "cleaning_report": cleaning_report,
-    "kpi_report": kpi_report,
-}
-
-
-
-   
+        "success": True,
+        "filename": filename,
+        "path": destination,
+        "worksheet": worksheet,
+        "rows": len(cleaned_dataframe),
+        "columns": len(cleaned_dataframe.columns),
+        "cleaning_report": cleaning_report,
+        "kpi_report": kpi_report,
+        "charts": charts,
+    }
