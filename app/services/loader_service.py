@@ -16,4 +16,4 @@ def load_excel_data(file_path: Path) -> tuple[pd.DataFrame, str]:
             sheet_name=worksheet,
         )
 
-    return dataframe, worksheet
+    return dataframe, worksh
