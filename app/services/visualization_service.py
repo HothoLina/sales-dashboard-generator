@@ -118,6 +118,58 @@ def generate_product_distribution_chart(
     }
 
 
+def generate_revenue_trend_chart(
+    df: pd.DataFrame,
+    output_path: Path,
+) -> dict:
+    """
+    Generate an interactive revenue trend line chart.
+    """
+
+    working_df = df.copy()  # <-- add this
+
+    working_df["Date"] = pd.to_datetime(
+        working_df["Date"],
+        unit="D",
+        origin="1899-12-30",
+        errors="coerce",
+    )
+
+    working_df = working_df.dropna(subset=["Date"])
+
+    revenue = (
+        working_df
+        .groupby("Date", as_index=False)["Revenue"]
+        .sum()
+        .sort_values("Date")
+    )
+
+    figure = px.line(
+        revenue,
+        x="Date",
+        y="Revenue",
+        title="Revenue Trend",
+        markers=True,
+    )
+
+    figure.update_layout(
+        xaxis_title="Date",
+        yaxis_title="Revenue",
+        hovermode="x unified",
+    )
+
+    chart_html = figure.to_html(
+        full_html=False,
+        include_plotlyjs="cdn",
+    )
+
+    figure.write_html(output_path)
+
+    return {
+        "path": str(output_path),
+        "html": chart_html,
+    }
+
 def generate_visualization_report(
     df: pd.DataFrame,
     output_directory: Path,
@@ -147,9 +199,15 @@ def generate_visualization_report(
         df,
         output_directory / "product_distribution.html",
     )
+    
+    revenue_trend = generate_revenue_trend_chart(
+    df,
+    output_directory / "revenue_trend.html",
+)
 
     return {
     "revenue_by_product": product_chart,
     "revenue_by_customer": customer_chart,
     "product_distribution": product_distribution,
+    "revenue_trend": revenue_trend,
 }
