@@ -1,5 +1,4 @@
 from pathlib import Path
-
 import pandas as pd
 import plotly.express as px
 
@@ -7,14 +6,12 @@ import plotly.express as px
 def generate_revenue_by_product_chart(
     df: pd.DataFrame,
     output_path: Path,
-) -> Path:
-    """
-    Generate an interactive revenue-by-product bar chart.
+) -> dict:
+    """Generate an interactive revenue-by-product bar chart.
 
     Returns:
-        Path to the generated HTML file.
+        dict containing path and raw HTML.
     """
-
     revenue = (
         df.groupby("Product", as_index=False)["Revenue"]
         .sum()
@@ -34,22 +31,28 @@ def generate_revenue_by_product_chart(
         yaxis_title="Revenue",
     )
 
+    chart_html = figure.to_html(
+        full_html=False,
+        include_plotlyjs="cdn",
+    )
+
     figure.write_html(output_path)
 
-    return output_path
+    return {
+        "path": str(output_path),
+        "html": chart_html,
+    }
 
 
 def generate_revenue_by_customer_chart(
     df: pd.DataFrame,
     output_path: Path,
-) -> Path:
-    """
-    Generate an interactive revenue-by-customer bar chart.
+) -> dict:
+    """Generate an interactive revenue-by-customer bar chart.
 
     Returns:
-        Path to the generated HTML file.
+        dict containing path and raw HTML.
     """
-
     customer_revenue = (
         df.groupby("Customer", as_index=False)["Revenue"]
         .sum()
@@ -69,26 +72,65 @@ def generate_revenue_by_customer_chart(
         yaxis_title="Revenue",
     )
 
+    chart_html = figure.to_html(
+        full_html=False,
+        include_plotlyjs="cdn",
+    )
+
     figure.write_html(output_path)
 
-    return output_path
+    return {
+        "path": str(output_path),
+        "html": chart_html,
+    }
+
+
+def generate_product_distribution_chart(
+    df: pd.DataFrame,
+    output_path: Path,
+) -> dict:
+    """Generate an interactive product-distribution pie chart.
+
+    Based on total quantity sold per product.
+
+    Returns:
+        dict containing path and raw HTML.
+    """
+    distribution = df.groupby("Product", as_index=False)["Quantity"].sum()
+
+    figure = px.pie(
+        distribution,
+        names="Product",
+        values="Quantity",
+        title="Product Distribution",
+    )
+
+    chart_html = figure.to_html(
+        full_html=False,
+        include_plotlyjs="cdn",
+    )
+
+    figure.write_html(output_path)
+
+    return {
+        "path": str(output_path),
+        "html": chart_html,
+    }
 
 
 def generate_visualization_report(
     df: pd.DataFrame,
     output_directory: Path,
 ) -> dict:
+    """Generate every chart for a cleaned DataFrame and return their paths.
+
+    This is the single entry point visualization callers should use — it
+    hides the fact that there are (currently) three charts behind one call,
+    so adding a fourth chart later never touches the caller.
+
+   Returns:
+    Dictionary containing each chart's file path and embeddable HTML..
     """
-    Generate every chart for a cleaned DataFrame and return their paths.
-
-    This is the single entry point visualization callers should use —
-    it hides the fact that there are (currently) three charts behind
-    one call, so adding a fourth chart later never touches the caller.
-
-    Returns:
-        dict mapping chart name -> path to the generated HTML file (as str).
-    """
-
     output_directory.mkdir(parents=True, exist_ok=True)
 
     product_chart = generate_revenue_by_product_chart(
@@ -107,36 +149,7 @@ def generate_visualization_report(
     )
 
     return {
-        "revenue_by_product": str(product_chart),
-        "revenue_by_customer": str(customer_chart),
-        "product_distribution": str(product_distribution),
-    }
-
-
-def generate_product_distribution_chart(
-    df: pd.DataFrame,
-    output_path: Path,
-) -> Path:
-    """
-    Generate an interactive product-distribution pie chart, based on
-    total quantity sold per product.
-
-    Returns:
-        Path to the generated HTML file.
-    """
-
-    distribution = (
-        df.groupby("Product", as_index=False)["Quantity"]
-        .sum()
-    )
-
-    figure = px.pie(
-        distribution,
-        names="Product",
-        values="Quantity",
-        title="Product Distribution",
-    )
-
-    figure.write_html(output_path)
-
-    return output_path
+    "revenue_by_product": product_chart,
+    "revenue_by_customer": customer_chart,
+    "product_distribution": product_distribution,
+}
