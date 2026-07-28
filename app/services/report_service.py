@@ -11,6 +11,13 @@ def generate_dashboard_report(
 ) -> Path:
     """
     Generate a professional interactive HTML dashboard.
+
+    TODO (future improvement, not needed yet): if `cleaning_report`
+    ends up with "rows_after_cleaning" == 0 (e.g. every row was
+    unrecoverable), render a friendly empty-state message instead of
+    charts built on an empty DataFrame — something like:
+        "No data available after cleaning.
+         Please upload a workbook containing valid sales records."
     """
 
     generated_at = datetime.now().strftime(
@@ -41,27 +48,27 @@ def generate_dashboard_report(
     box-sizing:border-box;
 }}
 
-body {{
-    font-family:Arial, Helvetica, sans-serif;
-    background:#edf2f7;
-    color:#222;
-    padding:40px;
-}}
-
-.container {{
-    max-width:1400px;
-    margin:auto;
-}}
-
-.header {{
-    background:#2563eb;
-    color:white;
-    padding:35px;
-    border-radius:15px;
-    margin-bottom:30px;
-    text-align:center;
-}}
-
+body {{ 
+            font-family:Arial, Helvetica, sans-serif; 
+            background-color: #cbd5e1;
+            background-image: linear-gradient(180deg, #f1f5f9 0%, #dbe2ef 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: #1e293b; 
+            padding: 40px; 
+        }}
+        .container {{ max-width:1400px; margin:auto; }}
+        .header {{ 
+            background-color: #d97706;
+            background-image: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            color: white; 
+            padding: 35px; 
+            border-radius: 15px; 
+            margin-bottom: 30px; 
+            text-align: center; 
+            box-shadow: 0 10px 25px rgba(180, 83, 9, 0.25);
+        }}gn:center; 
+        
 .header h1 {{
     font-size:42px;
     margin-bottom:10px;
@@ -80,20 +87,21 @@ body {{
 
 .kpi-card {{
     background:white;
-    border-radius:16px;
-    padding:28px;
+    border-radius:12px;
+    padding:25px;
     min-height:160px;
     display:flex;
     flex-direction:column;
     justify-content:center;
     align-items:center;
-    box-shadow:0 10px 25px rgba(0,0,0,.08);
-    transition:.25s;
+    text-align:center;
+    box-shadow:0 4px 10px rgba(0,0,0,.08);
+    transition:all .25s ease;
 }}
 
 .kpi-card:hover {{
-    transform:translateY(-4px);
-    box-shadow:0 18px 35px rgba(0,0,0,.12);
+    transform:translateY(-6px);
+    box-shadow:0 15px 30px rgba(0,0,0,.12);
 }}
 
 .kpi-card h3 {{
@@ -137,7 +145,14 @@ body {{
     margin-bottom:35px;
     border-radius:18px;
     box-shadow:0 10px 25px rgba(0,0,0,.08);
+    transition:all .25s ease;
 }}
+
+.card:hover{{
+    box-shadow:0 15px 30px rgba(0,0,0,.10);
+}}
+
+
 
 .card h2 {{
     margin-bottom:20px;
@@ -272,14 +287,14 @@ ${kpi_report["total_revenue"]:,.2f}
 </div>
 
 <div class="kpi-card">
-<h3>Products Sold</h3>
+<h3>Units Sold</h3>
 <h1 class="products">
 {kpi_report["total_products_sold"]:,}
 </h1>
 </div>
 
 <div class="kpi-card">
-<h3>Average Order</h3>
+<h3>Average Order Value</h3>
 <h1 class="average">
 ${kpi_report["average_order_value"]:,.2f}
 </h1>
@@ -342,28 +357,28 @@ ${kpi_report["average_order_value"]:,.2f}
 </div>
 
 <div class="card">
-<h2>📊 Revenue by Product</h2>
+<h2>📊 Revenue by Product Category</h2>
 <div class="chart">
 {product_chart}
 </div>
 </div>
 
 <div class="card">
-<h2>📈 Revenue by Customer</h2>
+<h2>👥 Revenue by Customer</h2>
 <div class="chart">
 {customer_chart}
 </div>
 </div>
 
 <div class="card">
-<h2>🥧 Product Distribution</h2>
+<h2>🥧 Product Sales Distribution</h2>
 <div class="chart">
 {distribution_chart}
 </div>
 </div>
 
 <div class="card">
-<h2>📈 Revenue Trend</h2>
+<h2>📅 Revenue Trend Over Time</h2>
 <div class="chart">
 {trend_chart}
 </div>
