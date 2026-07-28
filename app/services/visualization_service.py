@@ -22,7 +22,7 @@ def generate_revenue_by_product_chart(
         revenue,
         x="Product",
         y="Revenue",
-        title="Revenue by Product",
+        title="",
         text_auto=True,
     )
 
@@ -34,6 +34,9 @@ def generate_revenue_by_product_chart(
     chart_html = figure.to_html(
     full_html=False,
     include_plotlyjs=True,
+    config={
+        "displaylogo": False,
+    },
 )
 
     figure.write_html(output_path)
@@ -60,12 +63,12 @@ def generate_revenue_by_customer_chart(
     )
 
     figure = px.bar(
-        customer_revenue,
-        x="Customer",
-        y="Revenue",
-        title="Revenue by Customer",
-        text_auto=True,
-    )
+    customer_revenue,
+    x="Customer",
+    y="Revenue",
+    title="",
+    text_auto=True,
+)
 
     figure.update_layout(
         xaxis_title="Customer",
@@ -75,6 +78,9 @@ def generate_revenue_by_customer_chart(
     chart_html = figure.to_html(
     full_html=False,
     include_plotlyjs=True,
+    config={
+        "displaylogo": False,
+    },
 )
 
     figure.write_html(output_path)
@@ -102,12 +108,15 @@ def generate_product_distribution_chart(
         distribution,
         names="Product",
         values="Quantity",
-        title="Product Distribution",
+        title="",
     )
 
     chart_html = figure.to_html(
     full_html=False,
     include_plotlyjs=True,
+    config={
+        "displaylogo": False,
+    },
 )
 
     figure.write_html(output_path)
@@ -148,7 +157,7 @@ def generate_revenue_trend_chart(
         revenue,
         x="Date",
         y="Revenue",
-        title="Revenue Trend",
+        title="",
         markers=True,
     )
 
@@ -161,6 +170,9 @@ def generate_revenue_trend_chart(
     chart_html = figure.to_html(
         full_html=False,
         include_plotlyjs="cdn",
+        config={
+        "displaylogo": False,
+    },
     )
 
     figure.write_html(output_path)
