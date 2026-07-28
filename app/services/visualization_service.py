@@ -32,9 +32,9 @@ def generate_revenue_by_product_chart(
     )
 
     chart_html = figure.to_html(
-        full_html=False,
-        include_plotlyjs="cdn",
-    )
+    full_html=False,
+    include_plotlyjs=True,
+)
 
     figure.write_html(output_path)
 
@@ -73,9 +73,9 @@ def generate_revenue_by_customer_chart(
     )
 
     chart_html = figure.to_html(
-        full_html=False,
-        include_plotlyjs="cdn",
-    )
+    full_html=False,
+    include_plotlyjs=True,
+)
 
     figure.write_html(output_path)
 
@@ -106,9 +106,9 @@ def generate_product_distribution_chart(
     )
 
     chart_html = figure.to_html(
-        full_html=False,
-        include_plotlyjs="cdn",
-    )
+    full_html=False,
+    include_plotlyjs=True,
+)
 
     figure.write_html(output_path)
 

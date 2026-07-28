@@ -93,11 +93,11 @@ body {{
 
     display:grid;
 
-    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    grid-template-columns:repeat(3, 1fr);
 
-    gap:20px;
+    gap:24px;
 
-    margin-bottom:30px;
+    margin-bottom:40px;
 
 }}
 
@@ -105,13 +105,31 @@ body {{
 
     background:white;
 
-    border-radius:12px;
+    border-radius:16px;
 
-    padding:25px;
+    padding:28px;
 
-    box-shadow:0 4px 10px rgba(0,0,0,.08);
+    min-height:160px;
 
-    text-align:center;
+    display:flex;
+
+    flex-direction:column;
+
+    justify-content:center;
+
+    align-items:center;
+
+    box-shadow:0 10px 25px rgba(0,0,0,.08);
+
+    transition:.25s;
+
+}}
+
+.kpi-card:hover {{
+
+    transform:translateY(-4px);
+
+    box-shadow:0 18px 35px rgba(0,0,0,.12);
 
 }}
 
