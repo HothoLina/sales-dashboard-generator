@@ -32,12 +32,12 @@ def generate_revenue_by_product_chart(
     )
 
     chart_html = figure.to_html(
-    full_html=False,
-    include_plotlyjs=True,
-    config={
-        "displaylogo": False,
-    },
-)
+        full_html=False,
+        include_plotlyjs=True,
+        config={
+            "displaylogo": False,
+        },
+    )
 
     figure.write_html(output_path)
 
@@ -63,12 +63,12 @@ def generate_revenue_by_customer_chart(
     )
 
     figure = px.bar(
-    customer_revenue,
-    x="Customer",
-    y="Revenue",
-    title="",
-    text_auto=True,
-)
+        customer_revenue,
+        x="Customer",
+        y="Revenue",
+        title="",
+        text_auto=True,
+    )
 
     figure.update_layout(
         xaxis_title="Customer",
@@ -76,12 +76,12 @@ def generate_revenue_by_customer_chart(
     )
 
     chart_html = figure.to_html(
-    full_html=False,
-    include_plotlyjs=True,
-    config={
-        "displaylogo": False,
-    },
-)
+        full_html=False,
+        include_plotlyjs=True,
+        config={
+            "displaylogo": False,
+        },
+    )
 
     figure.write_html(output_path)
 
@@ -112,12 +112,12 @@ def generate_product_distribution_chart(
     )
 
     chart_html = figure.to_html(
-    full_html=False,
-    include_plotlyjs=True,
-    config={
-        "displaylogo": False,
-    },
-)
+        full_html=False,
+        include_plotlyjs=True,
+        config={
+            "displaylogo": False,
+        },
+    )
 
     figure.write_html(output_path)
 
@@ -127,15 +127,20 @@ def generate_product_distribution_chart(
     }
 
 
-def generate_revenue_trend_chart(
+def aggregate_revenue_by_period(
     df: pd.DataFrame,
-    output_path: Path,
-) -> dict:
+    period: str = "ME",
+) -> pd.DataFrame:
     """
-    Generate an interactive revenue trend line chart.
+    Aggregate revenue by a selected time period.
+
+    Supported periods (pandas offset aliases):
+        D  = Daily
+        W  = Weekly
+        ME = Month End (default) — use "M" instead if on pandas < 2.2
     """
 
-    working_df = df.copy()  # <-- add this
+    working_df = df.copy()
 
     working_df["Date"] = pd.to_datetime(
         working_df["Date"],
@@ -144,14 +149,47 @@ def generate_revenue_trend_chart(
         errors="coerce",
     )
 
-    working_df = working_df.dropna(subset=["Date"])
+    working_df = working_df.dropna(
+        subset=["Date"]
+    )
 
     revenue = (
         working_df
-        .groupby("Date", as_index=False)["Revenue"]
+        .groupby(
+            pd.Grouper(
+                key="Date",
+                freq=period,
+            )
+        )["Revenue"]
         .sum()
-        .sort_values("Date")
+        .reset_index()
     )
+
+    return revenue
+
+
+def generate_revenue_trend_chart(
+    df: pd.DataFrame,
+    output_path: Path,
+    period: str = "ME",
+) -> dict:
+    """
+    Generate an interactive revenue trend line chart.
+    """
+
+    revenue = aggregate_revenue_by_period(
+        df,
+        period=period,
+    )
+
+    if period == "D":
+        revenue["Date"] = revenue["Date"].dt.strftime("%d %b %Y")
+
+    elif period == "W":
+        revenue["Date"] = revenue["Date"].dt.strftime("Week %U\n%b %Y")
+
+    else:
+        revenue["Date"] = revenue["Date"].dt.strftime("%b %Y")
 
     figure = px.line(
         revenue,
@@ -171,8 +209,8 @@ def generate_revenue_trend_chart(
         full_html=False,
         include_plotlyjs="cdn",
         config={
-        "displaylogo": False,
-    },
+            "displaylogo": False,
+        },
     )
 
     figure.write_html(output_path)
@@ -182,6 +220,7 @@ def generate_revenue_trend_chart(
         "html": chart_html,
     }
 
+
 def generate_visualization_report(
     df: pd.DataFrame,
     output_directory: Path,
@@ -189,11 +228,11 @@ def generate_visualization_report(
     """Generate every chart for a cleaned DataFrame and return their paths.
 
     This is the single entry point visualization callers should use — it
-    hides the fact that there are (currently) three charts behind one call,
-    so adding a fourth chart later never touches the caller.
+    hides the fact that there are (currently) four charts behind one call,
+    so adding another chart later never touches the caller.
 
-   Returns:
-    Dictionary containing each chart's file path and embeddable HTML..
+    Returns:
+        Dictionary containing each chart's file path and embeddable HTML.
     """
     output_directory.mkdir(parents=True, exist_ok=True)
 
@@ -211,15 +250,15 @@ def generate_visualization_report(
         df,
         output_directory / "product_distribution.html",
     )
-    
+
     revenue_trend = generate_revenue_trend_chart(
-    df,
-    output_directory / "revenue_trend.html",
-)
+        df,
+        output_directory / "revenue_trend.html",
+    )
 
     return {
-    "revenue_by_product": product_chart,
-    "revenue_by_customer": customer_chart,
-    "product_distribution": product_distribution,
-    "revenue_trend": revenue_trend,
-}
+        "revenue_by_product": product_chart,
+        "revenue_by_customer": customer_chart,
+        "product_distribution": product_distribution,
+        "revenue_trend": revenue_trend,
+    }
