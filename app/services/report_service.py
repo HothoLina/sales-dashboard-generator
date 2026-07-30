@@ -5,9 +5,11 @@ from pathlib import Path
 def generate_dashboard_report(
     cleaning_report: dict,
     kpi_report: dict,
+    quality_report: dict,
     charts: dict,
     output_path: Path,
     worksheet: str = "N/A",
+    trend_period: str = "Monthly",
 ) -> Path:
     """
     Generate a professional interactive HTML dashboard.
@@ -29,6 +31,20 @@ def generate_dashboard_report(
     distribution_chart = charts["product_distribution"]["html"]
     trend_chart = charts["revenue_trend"]["html"]
 
+    quality_score = quality_report["overall_score"]
+
+    if quality_score >= 90:
+        progress_color = "#22c55e"      # Green
+
+    elif quality_score >= 75:
+        progress_color = "#3b82f6"      # Blue
+
+    elif quality_score >= 60:
+        progress_color = "#f59e0b"      # Orange
+
+    else:
+        progress_color = "#ef4444"      # Red
+
     html = f"""
 <!DOCTYPE html>
 <html lang="en">
@@ -48,27 +64,35 @@ def generate_dashboard_report(
     box-sizing:border-box;
 }}
 
-body {{ 
-            font-family:Arial, Helvetica, sans-serif; 
-            background-color: #cbd5e1;
-            background-image: linear-gradient(180deg, #f1f5f9 0%, #dbe2ef 100%);
-            background-attachment: fixed;
-            min-height: 100vh;
-            color: #1e293b; 
-            padding: 40px; 
-        }}
-        .container {{ max-width:1400px; margin:auto; }}
-        .header {{ 
-            background-color: #d97706;
-            background-image: linear-gradient(135deg, #d97706 0%, #b45309 100%);
-            color: white; 
-            padding: 35px; 
-            border-radius: 15px; 
-            margin-bottom: 30px; 
-            text-align: center; 
-            box-shadow: 0 10px 25px rgba(180, 83, 9, 0.25);
-        }}gn:center; 
-        
+body {{
+    font-family:Arial, Helvetica, sans-serif;
+    background:linear-gradient(
+        180deg,
+        #eef5ff,
+        #f8fbff
+    );
+    color:#222;
+    padding:40px;
+}}
+
+.container {{
+    max-width:1400px;
+    margin:auto;
+}}
+
+.header {{
+    background:linear-gradient(
+        135deg,
+        #2563eb,
+        #1d4ed8
+    );
+    color:white;
+    padding:35px;
+    border-radius:15px;
+    margin-bottom:30px;
+    text-align:center;
+}}
+
 .header h1 {{
     font-size:42px;
     margin-bottom:10px;
@@ -139,6 +163,14 @@ body {{
     color:#0891b2;
 }}
 
+.cleaning-problems{{
+    color:#f59e0b;
+}}
+
+.errors{{
+    color:#ef4444;
+}}
+
 .card{{
     background:white;
     padding:35px;
@@ -152,11 +184,46 @@ body {{
     box-shadow:0 15px 30px rgba(0,0,0,.10);
 }}
 
-
-
 .card h2 {{
     margin-bottom:20px;
     color:#2563eb;
+}}
+
+/* ==============================
+   Data Quality Progress Bar
+================================*/
+
+.quality-summary{{
+    margin-bottom:35px;
+}}
+
+.progress-label{{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:20px;
+    font-weight:bold;
+    margin-bottom:10px;
+}}
+
+.progress-bar{{
+    width:100%;
+    height:24px;
+    background:#e5e7eb;
+    border-radius:50px;
+    overflow:hidden;
+}}
+
+.progress-fill{{
+    height:100%;
+    border-radius:50px;
+    transition:width 1.5s ease;
+}}
+
+.grade{{
+    margin-top:12px;
+    font-size:20px;
+    font-weight:bold;
 }}
 
 table {{
@@ -357,6 +424,69 @@ ${kpi_report["average_order_value"]:,.2f}
 </div>
 
 <div class="card">
+
+<h2>✅ Data Quality Report</h2>
+
+<p>
+This score reflects data completeness, duplicate rate,
+standardization, and consistency after the cleaning pipeline ran.
+</p>
+
+<div class="quality-summary">
+
+<div class="progress-label">
+<span>Overall Data Quality</span>
+<span>{quality_report["overall_score"]}%</span>
+</div>
+
+<div class="progress-bar">
+<div
+class="progress-fill"
+style="
+width:{quality_report['overall_score']}%;
+background:{progress_color};
+">
+</div>
+</div>
+
+<div class="grade" style="color:{progress_color};">
+Grade: {quality_report["grade"]}
+</div>
+
+</div>
+
+<div class="clean-grid">
+
+<div class="clean-card">
+<h3>Completeness</h3>
+<h1>{quality_report["completeness"]}</h1>
+</div>
+
+<div class="clean-card">
+<h3>Duplicates</h3>
+<h1>{quality_report["duplicates"]}</h1>
+</div>
+
+<div class="clean-card">
+<h3>Standardization</h3>
+<h1>{quality_report["standardization"]}</h1>
+</div>
+
+<div class="clean-card">
+<h3>Missing Values</h3>
+<h1>{quality_report["missing_values"]}</h1>
+</div>
+
+<div class="clean-card">
+<h3>Consistency</h3>
+<h1>{quality_report["consistency"]}</h1>
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
 <h2>📊 Revenue by Product Category</h2>
 <div class="chart">
 {product_chart}
@@ -378,7 +508,7 @@ ${kpi_report["average_order_value"]:,.2f}
 </div>
 
 <div class="card">
-<h2>📅 Revenue Trend Over Time</h2>
+<h2>📅 Revenue Trend ({trend_period})</h2>
 <div class="chart">
 {trend_chart}
 </div>
@@ -437,6 +567,26 @@ Generated on {generated_at}
 </div>
 
 </div>
+
+<script>
+
+window.addEventListener("load", () => {{
+
+    const bar = document.querySelector(".progress-fill");
+
+    const target = bar.style.width;
+
+    bar.style.width = "0%";
+
+    setTimeout(() => {{
+
+        bar.style.width = target;
+
+    }} 200);
+
+}});
+
+</script>
 
 </body>
 </html>

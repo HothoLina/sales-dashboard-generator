@@ -1,17 +1,16 @@
 from pathlib import Path
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 
 
-def generate_revenue_by_product_chart(
+def build_revenue_by_product_figure(
     df: pd.DataFrame,
-    output_path: Path,
-) -> dict:
-    """Generate an interactive revenue-by-product bar chart.
-
-    Returns:
-        dict containing path and raw HTML.
+) -> go.Figure:
     """
+    Build the Revenue by Product Plotly figure.
+    """
+
     revenue = (
         df.groupby("Product", as_index=False)["Revenue"]
         .sum()
@@ -31,31 +30,16 @@ def generate_revenue_by_product_chart(
         yaxis_title="Revenue",
     )
 
-    chart_html = figure.to_html(
-        full_html=False,
-        include_plotlyjs=True,
-        config={
-            "displaylogo": False,
-        },
-    )
-
-    figure.write_html(output_path)
-
-    return {
-        "path": str(output_path),
-        "html": chart_html,
-    }
+    return figure
 
 
-def generate_revenue_by_customer_chart(
+def build_revenue_by_customer_figure(
     df: pd.DataFrame,
-    output_path: Path,
-) -> dict:
-    """Generate an interactive revenue-by-customer bar chart.
-
-    Returns:
-        dict containing path and raw HTML.
+) -> go.Figure:
     """
+    Build the Revenue by Customer Plotly figure.
+    """
+
     customer_revenue = (
         df.groupby("Customer", as_index=False)["Revenue"]
         .sum()
@@ -75,33 +59,16 @@ def generate_revenue_by_customer_chart(
         yaxis_title="Revenue",
     )
 
-    chart_html = figure.to_html(
-        full_html=False,
-        include_plotlyjs=True,
-        config={
-            "displaylogo": False,
-        },
-    )
-
-    figure.write_html(output_path)
-
-    return {
-        "path": str(output_path),
-        "html": chart_html,
-    }
+    return figure
 
 
-def generate_product_distribution_chart(
+def build_product_distribution_figure(
     df: pd.DataFrame,
-    output_path: Path,
-) -> dict:
-    """Generate an interactive product-distribution pie chart.
-
-    Based on total quantity sold per product.
-
-    Returns:
-        dict containing path and raw HTML.
+) -> go.Figure:
     """
+    Build the Product Distribution Plotly figure.
+    """
+
     distribution = df.groupby("Product", as_index=False)["Quantity"].sum()
 
     figure = px.pie(
@@ -111,20 +78,7 @@ def generate_product_distribution_chart(
         title="",
     )
 
-    chart_html = figure.to_html(
-        full_html=False,
-        include_plotlyjs=True,
-        config={
-            "displaylogo": False,
-        },
-    )
-
-    figure.write_html(output_path)
-
-    return {
-        "path": str(output_path),
-        "html": chart_html,
-    }
+    return figure
 
 
 def aggregate_revenue_by_period(
@@ -168,13 +122,12 @@ def aggregate_revenue_by_period(
     return revenue
 
 
-def generate_revenue_trend_chart(
+def build_revenue_trend_figure(
     df: pd.DataFrame,
-    output_path: Path,
     period: str = "ME",
-) -> dict:
+) -> go.Figure:
     """
-    Generate an interactive revenue trend line chart.
+    Build the Revenue Trend Plotly figure.
     """
 
     revenue = aggregate_revenue_by_period(
@@ -205,6 +158,24 @@ def generate_revenue_trend_chart(
         hovermode="x unified",
     )
 
+    return figure
+
+
+def _export_chart(
+    figure: go.Figure,
+    output_path: Path,
+    image_filename: str,
+) -> dict:
+    """
+    Shared export logic for every chart: writes the interactive HTML file,
+    renders a static PNG (used later for the PDF report), and returns a
+    dict with everything a caller might need — path, image, embeddable
+    HTML, and the raw figure object itself (e.g. for further processing).
+
+    All four chart functions funnel through here so they can never drift
+    out of sync with each other in what they return.
+    """
+
     chart_html = figure.to_html(
         full_html=False,
         include_plotlyjs="cdn",
@@ -215,24 +186,121 @@ def generate_revenue_trend_chart(
 
     figure.write_html(output_path)
 
+    image_directory = output_path.parent.parent / "images"
+
+    image_directory.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    image_path = image_directory / image_filename
+
+    figure.write_image(
+        image_path,
+        width=1400,
+        height=800,
+        scale=2,
+    )
+
     return {
         "path": str(output_path),
+        "image": str(image_path),
         "html": chart_html,
+        "figure": figure,
     }
+
+
+def generate_revenue_by_product_chart(
+    df: pd.DataFrame,
+    output_path: Path,
+) -> dict:
+    """Generate an interactive revenue-by-product bar chart, plus a PNG.
+
+    Returns:
+        dict with "path", "image", "html", and "figure".
+    """
+
+    figure = build_revenue_by_product_figure(df)
+
+    return _export_chart(
+        figure,
+        output_path,
+        "revenue_by_product.png",
+    )
+
+
+def generate_revenue_by_customer_chart(
+    df: pd.DataFrame,
+    output_path: Path,
+) -> dict:
+    """Generate an interactive revenue-by-customer bar chart, plus a PNG.
+
+    Returns:
+        dict with "path", "image", "html", and "figure".
+    """
+
+    figure = build_revenue_by_customer_figure(df)
+
+    return _export_chart(
+        figure,
+        output_path,
+        "revenue_by_customer.png",
+    )
+
+
+def generate_product_distribution_chart(
+    df: pd.DataFrame,
+    output_path: Path,
+) -> dict:
+    """Generate an interactive product-distribution pie chart, plus a PNG.
+
+    Based on total quantity sold per product.
+
+    Returns:
+        dict with "path", "image", "html", and "figure".
+    """
+
+    figure = build_product_distribution_figure(df)
+
+    return _export_chart(
+        figure,
+        output_path,
+        "product_distribution.png",
+    )
+
+
+def generate_revenue_trend_chart(
+    df: pd.DataFrame,
+    output_path: Path,
+    period: str = "ME",
+) -> dict:
+    """Generate an interactive revenue trend line chart, plus a PNG.
+
+    Returns:
+        dict with "path", "image", "html", and "figure".
+    """
+
+    figure = build_revenue_trend_figure(df, period=period)
+
+    return _export_chart(
+        figure,
+        output_path,
+        "revenue_trend.png",
+    )
 
 
 def generate_visualization_report(
     df: pd.DataFrame,
     output_directory: Path,
 ) -> dict:
-    """Generate every chart for a cleaned DataFrame and return their paths.
+    """Generate every chart for a cleaned DataFrame and return their details.
 
     This is the single entry point visualization callers should use — it
     hides the fact that there are (currently) four charts behind one call,
     so adding another chart later never touches the caller.
 
     Returns:
-        Dictionary containing each chart's file path and embeddable HTML.
+        Dictionary mapping chart name -> {"path", "image", "html", "figure"}.
     """
     output_directory.mkdir(parents=True, exist_ok=True)
 

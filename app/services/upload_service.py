@@ -13,6 +13,10 @@ from app.services.validation_service import validate_excel_file
 from app.services.visualization_service import (
     generate_visualization_report,
 )
+from app.services.quality_service import (
+    generate_quality_report,
+)
+from app.services.pdf_report_service import generate_pdf_report
 
 ALLOWED_EXTENSIONS = {".xlsx", ".xls"}
 
@@ -48,6 +52,10 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
         dataframe, worksheet = load_excel_data(destination)
         cleaned_dataframe, cleaning_report = clean_dataframe(dataframe)
         kpi_report = generate_kpi_report(cleaned_dataframe)
+        quality_report = generate_quality_report(
+            cleaned_dataframe,
+            cleaning_report,
+        )
 
         # Single call generates every chart (product, customer, pie)
         # and hands back their paths — see generate_visualization_report.
@@ -56,11 +64,25 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
             settings.CHARTS_DIR,
         )
 
+        report_output_path = settings.REPORTS_DIR / "dashboard_report.html"
+
         report_path = generate_dashboard_report(
+            cleaning_report=cleaning_report,
+            kpi_report=kpi_report,
+            quality_report=quality_report,
+            charts=charts,
+            output_path=report_output_path,
+            worksheet=worksheet,
+        )
+
+        pdf_output_path = settings.REPORTS_DIR / "sales_dashboard_report.pdf"
+
+        pdf_path = generate_pdf_report(
             cleaning_report,
             kpi_report,
+            quality_report,
             charts,
-            settings.REPORTS_DIR / "dashboard_report.html",
+            pdf_output_path,
         )
 
         cleaned_destination = settings.CLEANED_DATA_DIR / unique_filename
@@ -87,6 +109,8 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
         "columns": len(cleaned_dataframe.columns),
         "cleaning_report": cleaning_report,
         "kpi_report": kpi_report,
+        "quality_report": quality_report,
         "charts": charts,
         "report": str(report_path),
+        "pdf_report": str(pdf_path),
     }
