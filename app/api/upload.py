@@ -37,6 +37,8 @@ def upload_excel(file: UploadFile = File(...)) -> dict[str, object]:
         "cleaning_report": result["cleaning_report"],
         "kpi_report": result["kpi_report"],
         "quality_report": result["quality_report"],
+        "metadata": result["metadata"],
+        "executive_insights": result["executive_insights"],
         "charts": charts_summary,
         "report": result["report"],
         "pdf_report": result["pdf_report"],

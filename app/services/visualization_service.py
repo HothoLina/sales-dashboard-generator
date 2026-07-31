@@ -122,24 +122,48 @@ def aggregate_revenue_by_period(
     return revenue
 
 
+PERIOD_TO_FREQ = {
+    "daily": "D",
+    "weekly": "W",
+    "monthly": "ME",
+}
+
+PERIOD_TO_TITLE = {
+    "daily": "Daily Revenue Trend",
+    "weekly": "Weekly Revenue Trend",
+    "monthly": "Monthly Revenue Trend",
+}
+
+
 def build_revenue_trend_figure(
     df: pd.DataFrame,
-    period: str = "ME",
+    period: str = "monthly",
 ) -> go.Figure:
     """
     Build the Revenue Trend Plotly figure.
+
+    Args:
+        period: one of "daily", "weekly", "monthly" (default).
     """
+
+    if period not in PERIOD_TO_FREQ:
+        raise ValueError(
+            f"Invalid period '{period}'. Must be one of: "
+            f"{sorted(PERIOD_TO_FREQ.keys())}"
+        )
 
     revenue = aggregate_revenue_by_period(
         df,
-        period=period,
+        period=PERIOD_TO_FREQ[period],
     )
 
-    if period == "D":
-        revenue["Date"] = revenue["Date"].dt.strftime("%d %b %Y")
+    if period == "daily":
+        revenue["Date"] = revenue["Date"].dt.strftime("%d %b")
 
-    elif period == "W":
-        revenue["Date"] = revenue["Date"].dt.strftime("Week %U\n%b %Y")
+    elif period == "weekly":
+        revenue["Date"] = (
+            "Week " + revenue["Date"].dt.isocalendar().week.astype(str)
+        )
 
     else:
         revenue["Date"] = revenue["Date"].dt.strftime("%b %Y")
@@ -148,7 +172,7 @@ def build_revenue_trend_figure(
         revenue,
         x="Date",
         y="Revenue",
-        title="",
+        title=PERIOD_TO_TITLE[period],
         markers=True,
     )
 
@@ -272,9 +296,12 @@ def generate_product_distribution_chart(
 def generate_revenue_trend_chart(
     df: pd.DataFrame,
     output_path: Path,
-    period: str = "ME",
+    period: str = "monthly",
 ) -> dict:
     """Generate an interactive revenue trend line chart, plus a PNG.
+
+    Args:
+        period: one of "daily", "weekly", "monthly" (default).
 
     Returns:
         dict with "path", "image", "html", and "figure".
@@ -292,12 +319,17 @@ def generate_revenue_trend_chart(
 def generate_visualization_report(
     df: pd.DataFrame,
     output_directory: Path,
+    trend_period: str = "monthly",
 ) -> dict:
     """Generate every chart for a cleaned DataFrame and return their details.
 
     This is the single entry point visualization callers should use — it
     hides the fact that there are (currently) four charts behind one call,
     so adding another chart later never touches the caller.
+
+    Args:
+        trend_period: one of "daily", "weekly", "monthly" (default) —
+            forwarded to the revenue trend chart.
 
     Returns:
         Dictionary mapping chart name -> {"path", "image", "html", "figure"}.
@@ -322,6 +354,7 @@ def generate_visualization_report(
     revenue_trend = generate_revenue_trend_chart(
         df,
         output_directory / "revenue_trend.html",
+        period=trend_period,
     )
 
     return {

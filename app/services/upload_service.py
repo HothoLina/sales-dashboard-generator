@@ -1,4 +1,5 @@
 import shutil
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -17,6 +18,11 @@ from app.services.quality_service import (
     generate_quality_report,
 )
 from app.services.pdf_report_service import generate_pdf_report
+from app.services.metadata_service import (
+    generate_report_metadata,
+    generate_dataset_summary,
+)
+from app.services.insights_service import generate_executive_insights
 
 ALLOWED_EXTENSIONS = {".xlsx", ".xls"}
 
@@ -42,6 +48,8 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
     destination = settings.RAW_DATA_DIR / unique_filename
 
     try:
+        start_time = time.perf_counter()
+
         with destination.open("wb") as buffer:
             shutil.copyfileobj(
                 file.file,
@@ -57,11 +65,38 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
             cleaning_report,
         )
 
+        insights = generate_executive_insights(
+            kpi_report,
+            cleaning_report,
+            quality_report,
+        )
+
+        # We'll make this user-configurable in a future version;
+        # monthly is the best default for executive reporting.
+        trend_period = "monthly"
+
         # Single call generates every chart (product, customer, pie)
         # and hands back their paths — see generate_visualization_report.
         charts = generate_visualization_report(
             cleaned_dataframe,
             settings.CHARTS_DIR,
+            trend_period=trend_period,
+        )
+
+        # Metadata is generated here (after the actual data-processing
+        # work is done) so "processing_time" reflects validation +
+        # loading + cleaning + KPIs + quality + charts — the real work —
+        # rather than including the HTML/PDF rendering that follows.
+        metadata = generate_report_metadata(
+            cleaned_dataframe,
+            worksheet,
+        )
+        elapsed_seconds = time.perf_counter() - start_time
+        metadata["processing_time"] = f"{elapsed_seconds:.2f} seconds"
+
+        dataset_summary = generate_dataset_summary(
+            metadata,
+            quality_report,
         )
 
         report_output_path = settings.REPORTS_DIR / "dashboard_report.html"
@@ -72,7 +107,10 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
             quality_report=quality_report,
             charts=charts,
             output_path=report_output_path,
-            worksheet=worksheet,
+            metadata=metadata,
+            trend_period=trend_period.capitalize(),
+            insights=insights,
+            dataset_summary=dataset_summary,
         )
 
         pdf_output_path = settings.REPORTS_DIR / "sales_dashboard_report.pdf"
@@ -83,6 +121,9 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
             quality_report,
             charts,
             pdf_output_path,
+            metadata=metadata,
+            insights=insights,
+            dataset_summary=dataset_summary,
         )
 
         cleaned_destination = settings.CLEANED_DATA_DIR / unique_filename
@@ -110,6 +151,8 @@ def save_uploaded_file(file: UploadFile) -> dict[str, object]:
         "cleaning_report": cleaning_report,
         "kpi_report": kpi_report,
         "quality_report": quality_report,
+        "metadata": metadata,
+        "executive_insights": insights,
         "charts": charts,
         "report": str(report_path),
         "pdf_report": str(pdf_path),

@@ -1,4 +1,3 @@
-from datetime import datetime
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -38,9 +37,9 @@ SECTION_STYLE = ParagraphStyle(
     "SectionHeading",
     parent=styles["Heading2"],
     textColor=HEADING_COLOR,
-    spaceBefore=6,
-    spaceAfter=4,
-    fontSize=14,
+    spaceBefore=4,
+    spaceAfter=2,
+    fontSize=13,
 )
 
 CHART_HEADING_STYLE = ParagraphStyle(
@@ -51,9 +50,36 @@ CHART_HEADING_STYLE = ParagraphStyle(
     spaceAfter=6,
 )
 
+INSIGHTS_STYLE = ParagraphStyle(
+    "Insights",
+    parent=styles["BodyText"],
+    fontSize=9.5,
+    leading=13,
+    spaceBefore=0,
+    spaceAfter=0,
+)
+
+BADGE_STYLE = ParagraphStyle(
+    "Badge",
+    parent=styles["Normal"],
+    fontSize=10.5,
+    spaceBefore=0,
+    spaceAfter=0,
+)
+
+SUMMARY_STYLE = ParagraphStyle(
+    "DatasetSummary",
+    parent=styles["BodyText"],
+    fontSize=9.5,
+    leading=13,
+    textColor=colors.HexColor("#555555"),
+    spaceBefore=0,
+    spaceAfter=0,
+)
+
 
 def _quality_progress_color(score: int) -> colors.Color:
-    """Same score-to-color thresholds as the HTML dashboard."""
+    """Same score-to-color thresholds as the HTML dashboard's progress bar."""
     if score >= 90:
         return colors.HexColor("#22c55e")   # Green
     elif score >= 75:
@@ -62,6 +88,14 @@ def _quality_progress_color(score: int) -> colors.Color:
         return colors.HexColor("#f59e0b")   # Orange
     else:
         return colors.HexColor("#ef4444")   # Red
+
+
+def _badge_color_hex(score: int) -> str:
+    """
+    Simpler 2-tier color matching the HTML dashboard's grade badge:
+    teal ("trust") normally, red warning only below 70.
+    """
+    return "#dc2626" if score < 70 else "#0891b2"
 
 
 def _build_progress_bar(
@@ -119,8 +153,8 @@ def _summary_table(rows: list) -> Table:
                 ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
                 ("FONTNAME", (1, 0), (1, -1), "Helvetica"),
                 ("FONTSIZE", (0, 0), (-1, -1), 10),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
                 ("LINEBELOW", (0, 0), (-1, -1), 0.5, DIVIDER_COLOR),
             ]
         )
@@ -134,14 +168,19 @@ def generate_pdf_report(
     quality_report: dict,
     charts: dict,
     output_path: Path,
+    metadata: dict,
+    insights: list[str],
+    dataset_summary: str,
 ) -> Path:
     """
     Generate a professional executive PDF report.
 
     Layout:
-        Page 1 — Title, Executive Summary, Cleaning Report, Data Quality Report
-        Page 2 — Revenue Trend + Revenue by Product charts
-        Page 3 — Revenue by Customer + Product Distribution + Executive Notes
+        Page 1 — Title, Report Information, Executive Summary,
+                 Executive Insights, Cleaning Report
+        Page 2 — Data Quality Report
+        Page 3 — Revenue Trend + Revenue by Product charts
+        Page 4 — Revenue by Customer + Product Distribution + Executive Notes
     """
 
     output_path.parent.mkdir(
@@ -152,19 +191,25 @@ def generate_pdf_report(
     document = SimpleDocTemplate(
         str(output_path),
         pagesize=(8.5 * inch, 11 * inch),
-        topMargin=0.5 * inch,
-        bottomMargin=0.5 * inch,
+        topMargin=0.35 * inch,
+        bottomMargin=0.35 * inch,
         leftMargin=0.65 * inch,
         rightMargin=0.65 * inch,
     )
 
     story = []
 
-    generated_at = datetime.now().strftime("%d %B %Y")
+    # ---------------------------------------------------------------
+    # Page 1 — Title + Report Information + Executive Summary +
+    #          Cleaning Report + Data Quality Report
+    # ---------------------------------------------------------------
 
-    # ---------------------------------------------------------------
-    # Page 1 — Title + Executive Summary + Cleaning Report + Quality
-    # ---------------------------------------------------------------
+    story.append(
+        Paragraph(
+            metadata["company_name"],
+            styles["Normal"],
+        )
+    )
 
     story.append(
         Paragraph(
@@ -176,14 +221,74 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             f"""
-            <b>Generated:</b>
-            {generated_at}
+            {metadata["report_period"]}
             """,
             styles["Normal"],
         )
     )
 
-    story.append(Spacer(1, 0.15 * inch))
+    story.append(
+        Paragraph(
+            f"""
+            <b>Generated:</b>
+            {metadata["generated_at"]}
+            {metadata["generated_time"]}
+            """,
+            styles["Normal"],
+        )
+    )
+
+    story.append(Spacer(1, 0.1 * inch))
+
+    story.append(
+        Paragraph(
+            "Report Information",
+            SECTION_STYLE,
+        )
+    )
+
+    badge_color = _badge_color_hex(quality_report["overall_score"])
+
+    story.append(
+        Paragraph(
+            f"""
+            <font color="{badge_color}">\u25cf</font>
+            Quality Score: <b>{quality_report['overall_score']}%</b>
+            &nbsp;&nbsp;•&nbsp;&nbsp;
+            Grade: <b>{quality_report['grade']}</b>
+            """,
+            BADGE_STYLE,
+        )
+    )
+
+    story.append(Spacer(1, 0.05 * inch))
+
+    story.append(
+        _summary_table(
+            [
+                ["Company", metadata["company_name"]],
+                ["Report Period", metadata["report_period"]],
+                ["Worksheet", metadata["worksheet"]],
+                ["Rows Processed", f"{metadata['rows']:,}"],
+                ["Columns", f"{metadata['columns']:,}"],
+                ["Generated At", f"{metadata['generated_at']} {metadata['generated_time']}"],
+                ["Report ID", metadata["report_id"]],
+                ["Processing Time", metadata.get("processing_time", "N/A")],
+                ["Version", f"{metadata['dashboard_name']} {metadata['version']}"],
+            ]
+        )
+    )
+
+    story.append(Spacer(1, 0.05 * inch))
+
+    story.append(
+        Paragraph(
+            dataset_summary,
+            SUMMARY_STYLE,
+        )
+    )
+
+    story.append(Spacer(1, 0.08 * inch))
 
     story.append(
         Paragraph(
@@ -205,7 +310,25 @@ def generate_pdf_report(
         )
     )
 
-    story.append(Spacer(1, 0.15 * inch))
+    story.append(Spacer(1, 0.08 * inch))
+
+    story.append(
+        Paragraph(
+            "Executive Insights",
+            SECTION_STYLE,
+        )
+    )
+
+    insights_text = "• " + "<br/>• ".join(insights)
+
+    story.append(
+        Paragraph(
+            insights_text,
+            INSIGHTS_STYLE,
+        )
+    )
+
+    story.append(Spacer(1, 0.08 * inch))
 
     story.append(
         Paragraph(
@@ -227,7 +350,12 @@ def generate_pdf_report(
         )
     )
 
-    story.append(Spacer(1, 0.15 * inch))
+    story.append(Spacer(1, 0.08 * inch))
+
+    # Data Quality gets its own page now that it carries the badge,
+    # progress bar, and metrics table — better than letting it split
+    # awkwardly wherever page 1 happens to run out of room.
+    story.append(PageBreak())
 
     story.append(
         Paragraph(
@@ -325,7 +453,7 @@ def generate_pdf_report(
         )
     )
 
-    story.append(Spacer(1, 0.15 * inch))
+    story.append(Spacer(1, 0.08 * inch))
 
     story.append(
         Paragraph(
@@ -372,7 +500,7 @@ def generate_pdf_report(
             f"""
             Generated automatically by <b>Sales Dashboard Generator</b><br/>
             Professional Excel Analytics Platform<br/>
-            Generated: {generated_at}
+            Generated: {metadata["generated_at"]} {metadata["generated_time"]}
             """,
             styles["Normal"],
         )
