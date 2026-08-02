@@ -57,6 +57,14 @@ def generate_dashboard_report(
         f"<li>{insight}</li>" for insight in insights
     )
 
+    # "Prepared by" line only appears if branding.py's REPORT_AUTHOR is
+    # set — a client build can omit it entirely by clearing that value.
+    author_html = (
+        f"<p>Prepared by {metadata['author']}</p>"
+        if metadata.get("author")
+        else ""
+    )
+
     html = f"""
 <!DOCTYPE html>
 <html lang="en"><head>
@@ -70,8 +78,8 @@ def generate_dashboard_report(
 <style>
 
 :root {{
-    --primary: #2563eb;
-    --primary-dark: #1d4ed8;
+    --primary: {metadata["primary_color"]};
+    --primary-dark: {metadata["primary_color_dark"]};
     --revenue: #16a34a;
     --general: #2563eb;
     --product: #7c3aed;
@@ -782,16 +790,18 @@ Grade: {quality_report["grade"]}
 <hr style="margin-bottom:25px;">
 
 <p>
-<strong>Sales Dashboard Generator</strong>
+{metadata["footer_text"]}
 </p>
 
 <p>
-{metadata["version"]}
+<strong>{metadata["dashboard_name"]}</strong>
 </p>
 
 <p>
-Python • FastAPI • Pandas • Plotly
+Version {metadata["version"]}
 </p>
+
+{author_html}
 
 <p>
 Generated on {metadata["generated_at"]} {metadata["generated_time"]}

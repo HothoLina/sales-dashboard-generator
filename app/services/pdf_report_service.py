@@ -18,38 +18,10 @@ from reportlab.graphics.shapes import Drawing, Rect
 styles = getSampleStyleSheet()
 
 DIVIDER_COLOR = colors.HexColor("#e5e7eb")
-HEADING_COLOR = colors.HexColor("#2563eb")
 PROGRESS_TRACK_COLOR = colors.HexColor("#e5e7eb")
 
-# Compact styles for Page 1 — the sample stylesheet's Heading1/Heading2
-# carry large built-in spaceBefore/spaceAfter values that push the
-# Executive Summary / Cleaning / Quality sections onto extra pages.
-TITLE_STYLE = ParagraphStyle(
-    "ReportTitle",
-    parent=styles["Heading1"],
-    alignment=TA_CENTER,
-    textColor=HEADING_COLOR,
-    spaceBefore=0,
-    spaceAfter=4,
-)
-
-SECTION_STYLE = ParagraphStyle(
-    "SectionHeading",
-    parent=styles["Heading2"],
-    textColor=HEADING_COLOR,
-    spaceBefore=4,
-    spaceAfter=2,
-    fontSize=13,
-)
-
-CHART_HEADING_STYLE = ParagraphStyle(
-    "ChartHeading",
-    parent=styles["Heading2"],
-    textColor=HEADING_COLOR,
-    spaceBefore=6,
-    spaceAfter=6,
-)
-
+# These three DO NOT depend on branding (no heading color), so they can
+# stay as fixed module-level styles.
 INSIGHTS_STYLE = ParagraphStyle(
     "Insights",
     parent=styles["BodyText"],
@@ -76,6 +48,45 @@ SUMMARY_STYLE = ParagraphStyle(
     spaceBefore=0,
     spaceAfter=0,
 )
+
+
+def _build_heading_styles(primary_color_hex: str) -> dict:
+    """
+    Builds the three heading styles using the report's configured
+    primary color (metadata["primary_color"], sourced from branding.py).
+
+    These can't be fixed module-level constants like the styles above —
+    the whole point of Phase 6 is that the color varies per report/client,
+    so they're built fresh on every call using whatever color this
+    report's metadata carries.
+    """
+    heading_color = colors.HexColor(primary_color_hex)
+
+    return {
+        "title": ParagraphStyle(
+            "ReportTitle",
+            parent=styles["Heading1"],
+            alignment=TA_CENTER,
+            textColor=heading_color,
+            spaceBefore=0,
+            spaceAfter=4,
+        ),
+        "section": ParagraphStyle(
+            "SectionHeading",
+            parent=styles["Heading2"],
+            textColor=heading_color,
+            spaceBefore=4,
+            spaceAfter=2,
+            fontSize=13,
+        ),
+        "chart": ParagraphStyle(
+            "ChartHeading",
+            parent=styles["Heading2"],
+            textColor=heading_color,
+            spaceBefore=6,
+            spaceAfter=6,
+        ),
+    }
 
 
 def _quality_progress_color(score: int) -> colors.Color:
@@ -175,6 +186,11 @@ def generate_pdf_report(
     """
     Generate a professional executive PDF report.
 
+    Fully white-label: every branded string/color comes from `metadata`
+    (which itself is sourced from branding.py inside metadata_service.py).
+    This function never imports branding.py directly — changing brand
+    config never requires touching this file.
+
     Layout:
         Page 1 — Title, Report Information, Executive Summary,
                  Executive Insights, Cleaning Report
@@ -182,6 +198,8 @@ def generate_pdf_report(
         Page 3 — Revenue Trend + Revenue by Product charts
         Page 4 — Revenue by Customer + Product Distribution + Executive Notes
     """
+
+    heading_styles = _build_heading_styles(metadata["primary_color"])
 
     output_path.parent.mkdir(
         parents=True,
@@ -201,7 +219,7 @@ def generate_pdf_report(
 
     # ---------------------------------------------------------------
     # Page 1 — Title + Report Information + Executive Summary +
-    #          Cleaning Report + Data Quality Report
+    #          Executive Insights + Cleaning Report
     # ---------------------------------------------------------------
 
     story.append(
@@ -214,7 +232,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Sales Dashboard Report",
-            TITLE_STYLE,
+            heading_styles["title"],
         )
     )
 
@@ -243,7 +261,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Report Information",
-            SECTION_STYLE,
+            heading_styles["section"],
         )
     )
 
@@ -274,7 +292,7 @@ def generate_pdf_report(
                 ["Generated At", f"{metadata['generated_at']} {metadata['generated_time']}"],
                 ["Report ID", metadata["report_id"]],
                 ["Processing Time", metadata.get("processing_time", "N/A")],
-                ["Version", f"{metadata['dashboard_name']} {metadata['version']}"],
+                ["Version", metadata["version"]],
             ]
         )
     )
@@ -293,7 +311,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Executive Summary",
-            SECTION_STYLE,
+            heading_styles["section"],
         )
     )
 
@@ -315,7 +333,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Executive Insights",
-            SECTION_STYLE,
+            heading_styles["section"],
         )
     )
 
@@ -333,7 +351,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Cleaning Report",
-            SECTION_STYLE,
+            heading_styles["section"],
         )
     )
 
@@ -352,15 +370,15 @@ def generate_pdf_report(
 
     story.append(Spacer(1, 0.08 * inch))
 
-    # Data Quality gets its own page now that it carries the badge,
-    # progress bar, and metrics table — better than letting it split
-    # awkwardly wherever page 1 happens to run out of room.
+    # Data Quality gets its own page — it carries the badge, progress
+    # bar, and metrics table, and splitting it awkwardly mid-section
+    # across pages looks worse than a clean, deliberate page break.
     story.append(PageBreak())
 
     story.append(
         Paragraph(
             "Data Quality Report",
-            SECTION_STYLE,
+            heading_styles["section"],
         )
     )
 
@@ -403,7 +421,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Revenue Trend",
-            CHART_HEADING_STYLE,
+            heading_styles["chart"],
         )
     )
 
@@ -420,7 +438,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Revenue by Product",
-            CHART_HEADING_STYLE,
+            heading_styles["chart"],
         )
     )
 
@@ -441,7 +459,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Revenue by Customer",
-            CHART_HEADING_STYLE,
+            heading_styles["chart"],
         )
     )
 
@@ -458,7 +476,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "Product Distribution",
-            CHART_HEADING_STYLE,
+            heading_styles["chart"],
         )
     )
 
@@ -475,7 +493,7 @@ def generate_pdf_report(
     story.append(
         Paragraph(
             "<b>Executive Notes</b>",
-            CHART_HEADING_STYLE,
+            heading_styles["chart"],
         )
     )
 
@@ -486,8 +504,8 @@ def generate_pdf_report(
             Rows processed: <b>{cleaning_report['rows_after_cleaning']:,}</b><br/>
             Overall Quality Score: <b>{quality_report['overall_score']}%</b><br/>
             Grade: <b>{quality_report['grade']}</b><br/><br/>
-            This report was automatically generated by the
-            <b>Sales Dashboard Generator</b>.
+            This report was automatically generated by
+            <b>{metadata["dashboard_name"]}</b>.
             """,
             styles["BodyText"],
         )
@@ -495,11 +513,18 @@ def generate_pdf_report(
 
     story.append(Spacer(1, 0.4 * inch))
 
+    author_line = (
+        f"Prepared by {metadata['author']}<br/>"
+        if metadata.get("author")
+        else ""
+    )
+
     story.append(
         Paragraph(
             f"""
-            Generated automatically by <b>Sales Dashboard Generator</b><br/>
-            Professional Excel Analytics Platform<br/>
+            {metadata["footer_text"]} <b>{metadata["dashboard_name"]}</b><br/>
+            Version {metadata["version"]}<br/>
+            {author_line}
             Generated: {metadata["generated_at"]} {metadata["generated_time"]}
             """,
             styles["Normal"],
