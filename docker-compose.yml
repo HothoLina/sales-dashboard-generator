@@ -1,3 +1,4 @@
+name: sales-dashboard-generator
 services:
   web:
     build: .
