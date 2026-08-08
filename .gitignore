@@ -15,6 +15,7 @@ __pycache__/
 *.egg
 build/
 dist/
+.ruff_cache/
 
 # ----------------------------
 # IDE
@@ -37,12 +38,14 @@ logs/
 # Data
 # ----------------------------
 data/raw/*
+data/processed/*
 data/cleaned/*
 data/reports/*
 
 !data/raw/.gitkeep
-!data/cleaned/.gitkeep
+!data/processed/.gitkeep
 !data/reports/.gitkeep
+
 
 # ----------------------------
 # Testing
