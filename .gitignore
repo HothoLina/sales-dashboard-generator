@@ -55,6 +55,12 @@ data/reports/*
 htmlcov/
 
 # ----------------------------
+# GitHub asset files
+# ----------------------------
+!screenshots/
+!screenshots/*.png
+
+# ----------------------------
 # OS
 # ----------------------------
 .DS_Store
