@@ -147,11 +147,11 @@ This project demonstrates modern backend software engineering practices includin
 
 ---
 
-# 🖼 Screenshots
+## 🖼 Screenshots
 
 ## Dashboard Overview
 
-![Sales Dashboard Generator](screenshots/dashboard.png)
+![Dashboard Overview](screenshots/dashboard.png)
 
 ---
 
@@ -163,27 +163,26 @@ This project demonstrates modern backend software engineering practices includin
 
 ## Interactive Charts
 
-![Charts](screenshots/charts.png)
+![Interactive Charts](screenshots/charts.png)
 
 ---
 
 ## Data Quality Scorecard
 
-![Quality Score](screenshots/quality_score.png)
+![Data Quality Scorecard](screenshots/quality-score.png)
 
 ---
 
 ## Executive PDF Report
 
-![PDF Report](screenshots/pdf_report.png)
+![Executive PDF Report](screenshots/pdf_report.png)
 
 ---
 
-## Swagger API Documentation
+## Swagger API
 
-![Swagger](screenshots/swagger.png)
+![Swagger API](screenshots/swagger.png)
 
----
 
 # 🛠 Tech Stack
 
