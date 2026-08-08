@@ -1,5 +1,4 @@
-# 
-📊 Sales Dashboard Generator
+# 📊 Sales Dashboard Generator
 
 ![Sales Dashboard Generator](screenshots/banner.png)
 
@@ -99,8 +98,9 @@ This project demonstrates modern backend software engineering practices includin
 
 ---
 
-# Architecture     
+# Architecture
 
+```text
                    ┌────────────────────┐
                          │     Excel File     │
                          └──────────┬─────────┘
@@ -151,7 +151,7 @@ This project demonstrates modern backend software engineering practices includin
 
 ## Dashboard Overview
 
-![Sales Dashboard Generator](screenshots/banner.png)
+![Dashboard Overview](screenshots/dashboard.png)
 
 ---
 
@@ -183,6 +183,7 @@ This project demonstrates modern backend software engineering practices includin
 
 ![Swagger API](screenshots/swagger.png)
 
+---
 
 # 🛠 Tech Stack
 
@@ -200,6 +201,9 @@ This project demonstrates modern backend software engineering practices includin
 
 ---
 
+# 📁 Project Structure
+
+```text
 sales-dashboard-generator/
 │
 ├── app/
@@ -227,14 +231,15 @@ sales-dashboard-generator/
 ├── screenshots/
 │   ├── banner.png
 │   ├── dashboard.png
-│   ├── pdf-report.png
-│   └── swagger-api.png
+│   ├── pdf_report.png
+│   └── swagger.png
 │
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
 ├── README.md
 └── .gitignore
+```
 
 ---
 
@@ -417,6 +422,7 @@ The application automatically generates executive-level business summaries such 
 - [x] Enterprise Dashboard Styling
 
 ---
+
 # 📚 What I Learned
 
 Building this project strengthened my experience in:
@@ -428,6 +434,7 @@ Building this project strengthened my experience in:
 - Generating professional PDF reports with ReportLab
 - Structuring applications for maintainability and scalability
 - Applying software engineering best practices such as testing, logging, configuration management, and Docker containerization
+
 ---
 
 ## Future Improvements
