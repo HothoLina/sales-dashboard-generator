@@ -151,7 +151,7 @@ This project demonstrates modern backend software engineering practices includin
 
 ## Dashboard Overview
 
-![Dashboard](screenshots/dashboard.png)
+![Sales Dashboard Generator](screenshots/dashboard.png)
 
 ---
 
